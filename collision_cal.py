@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 # -----------------------------
 r = 67.5
 L = 315.0
+h = 75.5
 
 xmin = -500
 xmax = 700
@@ -67,6 +68,7 @@ front_points = []
 rear_points = []
 theta_list = []
 center_points = []
+suspension_points = []
 
 for i in range(len(path)):
     Pf = path[i]
@@ -78,16 +80,22 @@ for i in range(len(path)):
 
     theta = np.arctan2(Pf[1] - Pr[1], Pf[0] - Pr[0])
     Pc = (Pf + Pr) / 2
+    R = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]])
+    p_rel = np.array([0, h])
+
+    Ps = Pc + R @ p_rel
 
     front_points.append(Pf)
     rear_points.append(Pr)
     center_points.append(Pc)
     theta_list.append(theta)
+    suspension_points.append(Ps)
 
 front_points = np.array(front_points)
 rear_points = np.array(rear_points)
 center_points = np.array(center_points)
 theta_list = np.array(theta_list)
+suspension_points = np.array(suspension_points)
 
 # -----------------------------
 # Ground
@@ -111,7 +119,7 @@ plt.plot(x_path, y_path, linewidth=2, label="wheel-center path")
 plt.plot(front_points[:, 0], front_points[:, 1], label="front wheel center")
 plt.plot(rear_points[:, 0], rear_points[:, 1], label="rear wheel center")
 plt.plot(center_points[:, 0], center_points[:, 1], label="center point")
-
+plt.plot(suspension_points[:, 0], suspension_points[:, 1], label="suspension point")
 plt.plot(rear_points[:, 0], rear_points[:, 1], label="rear wheel center")
 
 plt.axis("equal")
