@@ -5,18 +5,21 @@ import matplotlib.pyplot as plt
 # Parameters
 # =========================================================
 
-r = 67.5  # wheel radius [mm]
-L = 315.0  # wheelbase [mm]
-motor_h = 100.0  # motor height from ground [mm]
-motor_oh = 70.0  # motor overhang from front edge of crawler [mm]
+r = 67.5
+L = 315.0
 
-h = r + 8.0  # suspension pivot height from wheelbase center [mm]
+motor_h = 110.0
+motor_oh = 20.0
 
-# mower motor relative position from suspension pivot
-motor_rel = np.array([L / 2 + r + motor_oh, motor_h - h])  # [mm]
+h = r
+
+# 修正：motor_rel は suspension pivot からの相対座標
+motor_rel = np.array([L / 2 + r + motor_oh, motor_h - (r + h)])
 
 xmin = -500
 xmax = 700
+
+suspension_motion_range_deg = 32.0
 
 # =========================================================
 # Wheel-center path
@@ -38,13 +41,11 @@ path = np.column_stack([x_path, y_path])
 
 
 def find_rear_point(path, front_index, L):
-
     Pf = path[front_index]
 
     previous_path = path[: front_index + 1]
 
     d = np.linalg.norm(previous_path - Pf, axis=1)
-
     f = d - L
 
     candidates = np.where(f[:-1] * f[1:] <= 0)[0]
@@ -82,25 +83,18 @@ theta_list = []
 
 for i in range(len(path)):
     Pf = path[i]
-
     Pr = find_rear_point(path, i, L)
 
     if Pr is None:
         continue
 
-    # crawler pitch angle
     theta = np.arctan2(Pf[1] - Pr[1], Pf[0] - Pr[0])
 
-    # wheelbase center
     Pc = (Pf + Pr) / 2.0
 
-    # rotation matrix
     R = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]])
 
-    # suspension pivot
-    p_rel = np.array([0.0, h])
-
-    Ps = Pc + R @ p_rel
+    Ps = Pc + R @ np.array([0.0, h])
 
     front_points.append(Pf)
     rear_points.append(Pr)
@@ -108,7 +102,6 @@ for i in range(len(path)):
     suspension_points.append(Ps)
     theta_list.append(theta)
 
-# convert to numpy arrays
 front_points = np.array(front_points)
 rear_points = np.array(rear_points)
 center_points = np.array(center_points)
@@ -116,14 +109,15 @@ suspension_points = np.array(suspension_points)
 theta_list = np.array(theta_list)
 
 # =========================================================
-# Motor trajectories for representative suspension angles
+# Motor trajectories
 # =========================================================
 
 motor_trajectories = {}
 
-for phi_deg in [-7.5, 0.0, 7.5]:
+for phi_deg in np.linspace(
+    -suspension_motion_range_deg / 2, suspension_motion_range_deg / 2, 3
+):
     motor_points = []
-
     phi = np.deg2rad(phi_deg)
 
     for Ps, theta in zip(suspension_points, theta_list):
@@ -135,7 +129,6 @@ for phi_deg in [-7.5, 0.0, 7.5]:
         )
 
         Pm = Ps + R_sus @ motor_rel
-
         motor_points.append(Pm)
 
     motor_trajectories[phi_deg] = np.array(motor_points)
@@ -156,24 +149,18 @@ yg2 = xg2
 
 plt.figure(figsize=(12, 6))
 
-# ground
 plt.plot(xg1, yg1, "k", linewidth=2, label="ground y=0")
 plt.plot(xg2, yg2, "k", linewidth=2, label="ground y=x")
 
-# wheel-center path
 plt.plot(x_path, y_path, "--", linewidth=2, label="wheel-center path")
 
-# wheel centers
 plt.plot(front_points[:, 0], front_points[:, 1], label="front wheel center")
-
 plt.plot(rear_points[:, 0], rear_points[:, 1], label="rear wheel center")
 
-# wheelbase center
 plt.plot(
     center_points[:, 0], center_points[:, 1], linewidth=2, label="wheelbase center"
 )
 
-# suspension pivot
 plt.plot(
     suspension_points[:, 0],
     suspension_points[:, 1],
@@ -181,22 +168,20 @@ plt.plot(
     label="suspension pivot",
 )
 
-# motor trajectories
 for phi_deg, motor_points in motor_trajectories.items():
     plt.plot(
         motor_points[:, 0],
         motor_points[:, 1],
         linewidth=2,
-        label=f"motor trajectory phi={phi_deg} deg",
+        label=f"motor trajectory phi={phi_deg:.1f} deg",
     )
 
-plt.axis("equal")
 
+plt.axis("equal")
 plt.grid(True)
 
 plt.xlabel("x [mm]")
 plt.ylabel("y [mm]")
 
 plt.legend()
-
 plt.show()
