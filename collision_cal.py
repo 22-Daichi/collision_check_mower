@@ -8,8 +8,8 @@ import matplotlib.pyplot as plt
 r = 67.5
 L = 315.0
 
-motor_h = 110.0
-motor_oh = 20.0
+motor_h = 130.0
+motor_oh = 30.0
 
 h = r
 
